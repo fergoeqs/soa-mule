@@ -1,15 +1,57 @@
-server:
-  port: 8081
-
+#server:
+#  port: 8081
+#
+#spring:
+#  application:
+#    name: orgdirectory-service
+#  cloud:
+#    loadbalancer:
+#      enabled: true
+#
+#first-service:
+#  base-url: http://gateway-service/organizations
+#
+#eureka:
+#  client:
+#    service-url:
+#      defaultZone: http://eureka-service:8761/eureka/
+#    register-with-eureka: true
+#    fetch-registry: true
+#
+#management:
+#  endpoints:
+#    web:
+#      exposure:
+#        include: health,info
+#  endpoint:
+#    health:
+#      show-details: always
+#
+#logging:
+#  level:
+#    org.springframework.cloud.loadbalancer: DEBUG
 spring:
   application:
     name: orgdirectory-service
-  cloud:
-    loadbalancer:
-      enabled: true
 
+# Адрес first-service (organization-service напрямую)
 first-service:
-  base-url: http://gateway-service/organizations
+  base-url: http://organization-service-1:8080/web-module/api/organizations
+
+# REST-прослойка вызывает локальный SOAP endpoint внутри того же контейнера
+soap:
+  client:
+    default-uri: "http://localhost:8080/ws"
+
+integration:
+  mule:
+    base-url: "http://mule:8081"
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
 
 eureka:
   client:
@@ -17,16 +59,5 @@ eureka:
       defaultZone: http://eureka-service:8761/eureka/
     register-with-eureka: true
     fetch-registry: true
-
-management:
-  endpoints:
-    web:
-      exposure:
-        include: health,info
-  endpoint:
-    health:
-      show-details: always
-
-logging:
-  level:
-    org.springframework.cloud.loadbalancer: DEBUG
+  instance:
+    prefer-ip-address: true

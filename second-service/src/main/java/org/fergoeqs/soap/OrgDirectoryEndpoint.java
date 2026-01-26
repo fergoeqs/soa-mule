@@ -48,10 +48,19 @@ public class OrgDirectoryEndpoint {
         
         if (request.getFilters() != null && request.getFilters().getFilter() != null) {
             for (FilterCondition filter : request.getFilters().getFilter()) {
+            
+                Object value = filter.getValue();
+                if (filter.getValue() != null && filter.getValue().startsWith("[")) {
+                    try {
+                        value = objectMapper.readValue(filter.getValue(), Object.class);
+                    } catch (Exception e) {
+                        value = filter.getValue();
+                    }
+                }
                 filters.add(new FilterConditionDTO(
                         filter.getField(),
                         filter.getOperator(),
-                        filter.getValue()
+                        value
                 ));
             }
         }

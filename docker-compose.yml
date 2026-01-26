@@ -1,7 +1,7 @@
 services:
   config-service:
     build: ./config-service1
-    container_name: config-service
+    container_name: config-service1
     ports:
       - "8888:8888"
     networks:
@@ -15,7 +15,7 @@ services:
 
   eureka-service:
     build: ./eureka-service
-    container_name: eureka-service
+    container_name: eureka-service1
     ports:
       - "8761:8761"
     networks:
@@ -26,7 +26,7 @@ services:
 
   gateway-service:
     build: ./gateway-service
-    container_name: gateway-service
+    container_name: gateway-service1
     ports:
       - "8080:8080"
     networks:
@@ -42,41 +42,39 @@ services:
 
   orgdirectory-service:
     build: ./second-service
-    container_name: orgdirectory-service
+    container_name: orgdirectory-service1
     ports:
-      - "8081:8081"
+      - "8083:8080"
     networks:
       - soa-net
     restart: unless-stopped
     depends_on:
       eureka-service:
-        condition: service_started
-      web-server:
         condition: service_started
       config-service:
         condition: service_started
 
-  orgdirectory-service-2:
-    build: ./second-service
-    container_name: orgdirectory-service-2
-    ports:
-      - "8089:8081"
-    networks:
-      - soa-net
-    restart: unless-stopped
-    depends_on:
-      eureka-service:
-        condition: service_started
-      web-server:
-        condition: service_started
-      config-service:
-        condition: service_started
+  #  orgdirectory-service-2:
+#    build: ./second-service
+#    container_name: orgdirectory-service-2
+#    ports:
+#      - "8089:8081"
+#    networks:
+#      - soa-net
+#    restart: unless-stopped
+#    depends_on:
+#      eureka-service:
+#        condition: service_started
+#      web-server:
+#        condition: service_started
+#      config-service:
+#        condition: service_started
 
   ejb-server:
     build:
       context: ./first-module
       dockerfile: Dockerfile-ejb-server
-    container_name: ejb-server
+    container_name: ejb-server1
     ports:
       - "8085:8080"
       - "9991:9990"
@@ -92,7 +90,7 @@ services:
     build:
       context: ./first-module
       dockerfile: Dockerfile-web-server
-    container_name: web-server
+    container_name: web-server1
     ports:
       - "8082:8080"
       - "9990:9990"
@@ -127,7 +125,7 @@ services:
     build:
       context: ./first-module
       dockerfile: Dockerfile-wildfly
-    container_name: organization-service-1
+    container_name: organization-service-11
     ports:
       - "8084:8080"
     networks:
@@ -161,7 +159,7 @@ services:
 
   consul:
     image: consul:1.14
-    container_name: consul
+    container_name: consul1
     ports:
       - "8500:8500"
       - "8600:8600/udp"
@@ -188,7 +186,7 @@ services:
 #      - soa-net
 
   dev-pg12:
-    container_name: soa-db
+    container_name: soa-db1
     image: postgres:17
     environment:
       POSTGRES_DB: soa
@@ -226,11 +224,32 @@ services:
   #    depends_on:
   #      - gateway-service
 
+  mule:
+    build:
+      context: ./mule-esb
+      dockerfile: Dockerfile-ee
+    container_name: mule
+    networks:
+      - soa-net
+    ports:
+      - "8087:8081"     # REST API на 8087 снаружи, 8081 внутри
+    restart: unless-stopped
+    depends_on:
+      - orgdirectory-service
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/mule/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 120s
+
+
+
   nginx:
     build:
       context: ./nginx
       dockerfile: Dockerfile-nginx
-    container_name: nginx
+    container_name: nginx1
     ports:
       - "8443:443"
     networks:
@@ -241,12 +260,14 @@ services:
 
   certs-gen:
     image: openjdk:17-ea-17-slim
-    container_name: certs-gen
+    container_name: certs-gen1
     volumes:
       - ./nginx/certs:/certs
       - ./nginx/certs-scripts:/certs-scripts:ro
     working_dir: /certs
     entrypoint: [ "sh", "/certs-scripts/generate-certs.sh" ]
+
+
 
 
 volumes:

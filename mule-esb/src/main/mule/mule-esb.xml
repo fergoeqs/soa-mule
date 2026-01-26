@@ -1,0 +1,213 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns="http://www.mulesoft.org/schema/mule/core"
+      xmlns:http="http://www.mulesoft.org/schema/mule/http"
+      xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+      xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="
+        http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+        http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+        http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+
+    <http:listener-config name="HTTP_Listener_config" doc:name="HTTP Listener config">
+        <http:listener-connection host="0.0.0.0" port="8081"/>
+    </http:listener-config>
+
+    <http:request-config name="HTTP_Request_SOAP_config" doc:name="HTTP Request config">
+        <http:request-connection host="${soap.service.host}" port="${soap.service.port}"/>
+    </http:request-config>
+
+    <global-property name="soap.service.host" value="orgdirectory-service"/>
+    <global-property name="soap.service.port" value="8080"/>
+
+    <flow name="filterByTurnover-flow">
+        <http:listener config-ref="HTTP_Listener_config" path="/mule/orgdirectory/filter/turnover" 
+                       allowedMethods="POST" doc:name="REST Listener - Filter By Turnover"/>
+        
+        <logger level="INFO" message="[MULE-ESB] Incoming REST request to /mule/orgdirectory/filter/turnover" doc:name="Log Incoming Request"/>
+        
+        <set-variable variableName="jsonPayload" value="#[payload]" doc:name="Store JSON Payload"/>
+        
+        <logger level="DEBUG" message="[MULE-ESB] Request payload: #[vars.jsonPayload]" doc:name="Log Request Payload"/>
+        
+        <ee:transform doc:name="Transform JSON to SOAP XML">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/xml writeDeclaration=false
+ns soap http://schemas.xmlsoap.org/soap/envelope/
+ns org http://fergoeqs.org/orgdirectory
+---
+{
+    soap#Envelope: {
+        soap#Body: {
+            org#FilterByTurnoverRequest: {
+                org#minAnnualTurnover: vars.jsonPayload.minAnnualTurnover default 0,
+                org#maxAnnualTurnover: vars.jsonPayload.maxAnnualTurnover default 0,
+                (org#filters: {
+                    (vars.jsonPayload.filters map (f) -> org#filter: {
+                        org#field: f.field default "",
+                        org#operator: f.operator default "",
+                        org#value: if (f.value is Array) write(f.value, "application/json") else (f.value default "")
+                    })
+                }) if (vars.jsonPayload.filters != null and sizeOf(vars.jsonPayload.filters default []) > 0),
+                (org#sort: {
+                    (vars.jsonPayload.sort map (s) -> org#sortOption: {
+                        org#field: s.field default "",
+                        (org#direction: s.direction) if (s.direction != null),
+                        (org#priority: s.priority) if (s.priority != null)
+                    })
+                }) if (vars.jsonPayload.sort != null and sizeOf(vars.jsonPayload.sort default []) > 0),
+                org#page: vars.jsonPayload.page default 0,
+                org#size: vars.jsonPayload.size default 20
+            }
+        }
+    }
+}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+        
+        <logger level="DEBUG" message="[MULE-ESB] SOAP Request: #[payload]" doc:name="Log SOAP Request"/>
+        
+        <http:request config-ref="HTTP_Request_SOAP_config" method="POST" path="/ws" doc:name="Send SOAP Request">
+            <http:headers><![CDATA[#[{'Content-Type': 'text/xml;charset=UTF-8', 'SOAPAction': ''}]]]></http:headers>
+        </http:request>
+        
+        <logger level="DEBUG" message="[MULE-ESB] SOAP Response received" doc:name="Log SOAP Response"/>
+        
+        <ee:transform doc:name="Transform SOAP Response to JSON">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+ns soap http://schemas.xmlsoap.org/soap/envelope/
+ns org http://fergoeqs.org/orgdirectory
+var resultNode = payload.soap#Envelope.soap#Body.org#FilterByTurnoverResponse.org#result
+var resultStr = if (resultNode != null) write(resultNode, "text/plain") else "{}"
+---
+read(resultStr, "application/json")]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+        
+        <logger level="INFO" message="[MULE-ESB] Successfully processed filterByTurnover request" doc:name="Log Success"/>
+        
+        <error-handler>
+            <on-error-continue type="ANY">
+                <logger level="ERROR" message="[MULE-ESB] Error in filterByTurnover: #[error.description]" doc:name="Log Error"/>
+                <ee:transform doc:name="Error Response">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+    error: "Internal server error",
+    message: error.description default "Unknown error"
+}]]></ee:set-payload>
+                    </ee:message>
+                </ee:transform>
+            </on-error-continue>
+        </error-handler>
+    </flow>
+
+    <flow name="orderOrganizations-flow">
+        <http:listener config-ref="HTTP_Listener_config" path="/mule/orgdirectory/order" 
+                       allowedMethods="POST" doc:name="REST Listener - Order Organizations"/>
+        
+        <logger level="INFO" message="[MULE-ESB] Incoming REST request to /mule/orgdirectory/order" doc:name="Log Incoming Request"/>
+        
+        <set-variable variableName="jsonPayload" value="#[payload]" doc:name="Store JSON Payload"/>
+        
+        <logger level="DEBUG" message="[MULE-ESB] Request payload: #[vars.jsonPayload]" doc:name="Log Request Payload"/>
+        
+        <ee:transform doc:name="Transform JSON to SOAP XML">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/xml writeDeclaration=false
+ns soap http://schemas.xmlsoap.org/soap/envelope/
+ns org http://fergoeqs.org/orgdirectory
+var sortOptions = vars.jsonPayload.sort default []
+---
+{
+    soap#Envelope: {
+        soap#Body: {
+            org#OrderOrganizationsRequest: {
+                org#sort: {
+                    (sortOptions map (s) -> org#sortOption: {
+                        org#field: s.field default "",
+                        (org#direction: s.direction) if (s.direction != null),
+                        (org#priority: s.priority) if (s.priority != null)
+                    })
+                },
+                (org#filters: {
+                    (vars.jsonPayload.filters map (f) -> org#filter: {
+                        org#field: f.field default "",
+                        org#operator: f.operator default "",
+                        org#value: if (f.value is Array) write(f.value, "application/json") else (f.value default "")
+                    })
+                }) if (vars.jsonPayload.filters != null and sizeOf(vars.jsonPayload.filters default []) > 0),
+                org#page: vars.jsonPayload.page default 0,
+                org#size: vars.jsonPayload.size default 20
+            }
+        }
+    }
+}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+        
+        <logger level="DEBUG" message="[MULE-ESB] SOAP Request: #[payload]" doc:name="Log SOAP Request"/>
+        
+        <http:request config-ref="HTTP_Request_SOAP_config" method="POST" path="/ws" doc:name="Send SOAP Request">
+            <http:headers><![CDATA[#[{'Content-Type': 'text/xml;charset=UTF-8', 'SOAPAction': ''}]]]></http:headers>
+        </http:request>
+        
+        <logger level="DEBUG" message="[MULE-ESB] SOAP Response received" doc:name="Log SOAP Response"/>
+        
+        <ee:transform doc:name="Transform SOAP Response to JSON">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+ns soap http://schemas.xmlsoap.org/soap/envelope/
+ns org http://fergoeqs.org/orgdirectory
+var resultNode = payload.soap#Envelope.soap#Body.org#OrderOrganizationsResponse.org#result
+var resultStr = if (resultNode != null) write(resultNode, "text/plain") else "{}"
+---
+read(resultStr, "application/json")]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+        
+        <logger level="INFO" message="[MULE-ESB] Successfully processed orderOrganizations request" doc:name="Log Success"/>
+        
+        <error-handler>
+            <on-error-continue type="ANY">
+                <logger level="ERROR" message="[MULE-ESB] Error in orderOrganizations: #[error.description]" doc:name="Log Error"/>
+                <ee:transform doc:name="Error Response">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+    error: "Internal server error",
+    message: error.description default "Unknown error"
+}]]></ee:set-payload>
+                    </ee:message>
+                </ee:transform>
+            </on-error-continue>
+        </error-handler>
+    </flow>
+
+    <flow name="health-check-flow">
+        <http:listener config-ref="HTTP_Listener_config" path="/mule/health" 
+                       allowedMethods="GET" doc:name="Health Check Listener"/>
+        <ee:transform doc:name="Health Check Response">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+    status: "UP",
+    service: "mule-esb"
+}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+    </flow>
+
+</mule>

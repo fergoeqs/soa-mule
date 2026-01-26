@@ -14,7 +14,7 @@ foreach ($dir in $projectDirs) {
     }
     Push-Location $dir
     try {
-        ./gradlew.bat clean build
+        ./gradlew clean build
     } finally {
         Pop-Location
     }

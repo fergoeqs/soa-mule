@@ -14,6 +14,10 @@ spring:
           enabled: true
           lower-case-service-id: true
       routes:
+        - id: mule-esb
+          uri: http://mule:8081
+          predicates:
+            - Path=/mule/**
         - id: orgdirectory-service-soap
           uri: lb://orgdirectory-service
           predicates:

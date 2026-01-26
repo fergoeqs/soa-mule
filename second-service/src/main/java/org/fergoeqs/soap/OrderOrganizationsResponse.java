@@ -9,14 +9,14 @@ import javax.xml.bind.annotation.*;
 @XmlRootElement(name = "OrderOrganizationsResponse", namespace = "http://fergoeqs.org/orgdirectory")
 public class OrderOrganizationsResponse {
 
-    protected Object result;
+    protected String result;
 
     @XmlElement(namespace = "http://fergoeqs.org/orgdirectory", name = "result")
-    public Object getResult() {
+    public String getResult() {
         return result;
     }
 
-    public void setResult(Object value) {
+    public void setResult(String value) {
         this.result = value;
     }
 }

@@ -1,5 +1,7 @@
 package org.fergoeqs.soap;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import javax.xml.bind.annotation.*;
 
 @XmlAccessorType(XmlAccessType.PROPERTY)
@@ -10,9 +12,11 @@ import javax.xml.bind.annotation.*;
 })
 public class FilterCondition {
 
+    private static final ObjectMapper mapper = new ObjectMapper();
+    
     protected String field;
     protected String operator;
-    protected Object value;
+    protected String value;
 
     @XmlElement(required = true)
     public String getField() {
@@ -32,12 +36,26 @@ public class FilterCondition {
         this.operator = value;
     }
 
-    @XmlAnyElement(lax = true)
-    public Object getValue() {
+    @XmlElement(required = true)
+    public String getValue() {
         return value;
     }
 
-    public void setValue(Object value) {
+    public void setValue(String value) {
         this.value = value;
+    }
+    
+    public void setValueObject(Object obj) {
+        if (obj == null) {
+            this.value = null;
+        } else if (obj instanceof String) {
+            this.value = (String) obj;
+        } else {
+            try {
+                this.value = mapper.writeValueAsString(obj);
+            } catch (JsonProcessingException e) {
+                this.value = obj.toString();
+            }
+        }
     }
 }

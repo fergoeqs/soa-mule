@@ -43,7 +43,7 @@ public class SoapClientService {
                 FilterCondition filterCondition = new FilterCondition();
                 filterCondition.setField((String) f.get("field"));
                 filterCondition.setOperator((String) f.get("operator"));
-                filterCondition.setValue(f.get("value"));
+                filterCondition.setValueObject(f.get("value"));
                 filterConditions.getFilter().add(filterCondition);
             }
             request.setFilters(filterConditions);
@@ -78,11 +78,11 @@ public class SoapClientService {
                                 new SoapActionCallback("http://fergoeqs.org/orgdirectory/FilterByTurnoverRequest")
                         );
 
-        Object result = response.getValue().getResult();
+        String result = response.getValue().getResult();
         
-        if (result instanceof String) {
+        if (result != null && !result.isEmpty()) {
             try {
-                return objectMapper.readValue((String) result, Object.class);
+                return objectMapper.readValue(result, Object.class);
             } catch (JsonProcessingException e) {
                 System.err.println(">>> Warning: Failed to parse JSON result, returning as string: " + e.getMessage());
                 return result;
@@ -124,7 +124,7 @@ public class SoapClientService {
                 FilterCondition filterCondition = new FilterCondition();
                 filterCondition.setField((String) f.get("field"));
                 filterCondition.setOperator((String) f.get("operator"));
-                filterCondition.setValue(f.get("value"));
+                filterCondition.setValueObject(f.get("value"));
                 filterConditions.getFilter().add(filterCondition);
             }
             request.setFilters(filterConditions);
@@ -158,18 +158,18 @@ public class SoapClientService {
                                     new SoapActionCallback("http://fergoeqs.org/orgdirectory/OrderOrganizationsRequest")
                             );
 
-            Object result = response.getValue().getResult();
+            String result = response.getValue().getResult();
         
-        if (result instanceof String) {
-            try {
-                return objectMapper.readValue((String) result, Object.class);
-            } catch (JsonProcessingException e) {
-                System.err.println(">>> Warning: Failed to parse JSON result, returning as string: " + e.getMessage());
-                return result;
+            if (result != null && !result.isEmpty()) {
+                try {
+                    return objectMapper.readValue(result, Object.class);
+                } catch (JsonProcessingException e) {
+                    System.err.println(">>> Warning: Failed to parse JSON result, returning as string: " + e.getMessage());
+                    return result;
+                }
             }
-        }
         
-        return result;
+            return result;
         } catch (Exception e) {
             System.err.println(">>> Error in SOAP call: " + e.getMessage());
             e.printStackTrace();

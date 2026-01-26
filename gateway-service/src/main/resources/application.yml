@@ -18,12 +18,14 @@ spring:
           uri: lb://orgdirectory-service
           predicates:
             - Path=/ws/**
-        - id: orgdirectory-service
-          uri: lb://orgdirectory-service
+        - id: orgdirectory-via-mule
+          uri: http://mule:8081
           predicates:
             - Path=/orgdirectory/**
+          filters:
+            - RewritePath=/orgdirectory(?<segment>/?.*), /mule/orgdirectory${segment}
         - id: organization-service
-          uri: lb://organization-service
+          uri: http://organization-service-1:8080
           predicates:
             - Path=/organizations/**
           filters:
